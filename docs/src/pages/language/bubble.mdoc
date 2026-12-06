@@ -14,6 +14,21 @@ pattern console_method_to_info($method) {
 }
 ```
 
+Pattern parameters are bidirectional: values supplied by the caller are available inside the pattern, and metavariables bound by a successful pattern call are written back to the corresponding arguments in the caller's scope. This lets a pattern bind values as well as consume them. For example:
+
+```grit
+pattern match_expect($name, $value) {
+  `expect($name).toBe($value)`
+}
+
+match_expect(name=$n, value=$v) where {
+  $n <: `foo` => `bar`,
+  $v <: `baz` => `quux`,
+}
+```
+
+Here, `$n` and `$v` are bound by the pattern call and can then be rewritten in the caller's `where` clause, turning `expect(foo).toBe(baz)` into `expect(bar).toBe(quux)`.
+
 ## `bubble` clause
 
 The `bubble` clause introduces a new scope without the necessity of defining a separate pattern. Like with separate patterns, variables inside the `bubble` clause are isolated from the surrounding code.
