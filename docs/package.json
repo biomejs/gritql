@@ -50,7 +50,7 @@
     "@tailwindcss/postcss": "4.3.3",
     "@types/body-scroll-lock": "3.1.2",
     "@types/lodash": "4.17.28",
-    "@types/node": "18.7.13",
+    "@types/node": "18.7.23",
     "@types/nprogress": "0.2.3",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
