@@ -65,6 +65,7 @@ impl Language for Mojo {
             ("", ""),
             ("{ ", " }"),
             ("", "\nfn GRIT_FUNCTION():\n    pass"),
+            ("", "\ndef GRIT_FUNCTION():\n    pass"),
             ("GRIT_FN(", ")"),
         ]
     }
