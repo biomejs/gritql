@@ -1,0 +1,153 @@
+use crate::language::{fields_for_nodes, Field, MarzanoLanguage, NodeTypes, SortId, TSLanguage};
+use grit_util::{Ast, AstNode, CodeRange, Language, Replacement};
+use marzano_util::node_with_source::NodeWithSource;
+use std::sync::OnceLock;
+
+static NODE_TYPES_STRING: &str = include_str!("../../../resources/node-types/mojo-node-types.json");
+static NODE_TYPES: OnceLock<Vec<Vec<Field>>> = OnceLock::new();
+static LANGUAGE: OnceLock<TSLanguage> = OnceLock::new();
+
+#[cfg(not(feature = "builtin-parser"))]
+fn language() -> TSLanguage {
+    unimplemented!(
+        "tree-sitter parser must be initialized before use when [builtin-parser] is off."
+    )
+}
+#[cfg(feature = "builtin-parser")]
+fn language() -> TSLanguage {
+    tree_sitter_mojo::language().into()
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Mojo {
+    node_types: &'static [Vec<Field>],
+    metavariable_sort: SortId,
+    comment_sort: SortId,
+    skip_padding_sorts: [SortId; 1],
+    language: &'static TSLanguage,
+}
+
+impl Mojo {
+    pub(crate) fn new(lang: Option<TSLanguage>) -> Self {
+        let language = LANGUAGE.get_or_init(|| lang.unwrap_or_else(language));
+        let node_types = NODE_TYPES.get_or_init(|| fields_for_nodes(language, NODE_TYPES_STRING));
+        let metavariable_sort = language.id_for_node_kind("grit_metavariable", true);
+        let comment_sort = language.id_for_node_kind("comment", true);
+        let skip_padding_sorts = [language.id_for_node_kind("string", true)];
+        Self {
+            node_types,
+            metavariable_sort,
+            comment_sort,
+            skip_padding_sorts,
+            language,
+        }
+    }
+    pub(crate) fn is_initialized() -> bool {
+        LANGUAGE.get().is_some()
+    }
+}
+
+impl NodeTypes for Mojo {
+    fn node_types(&self) -> &[Vec<Field>] {
+        self.node_types
+    }
+}
+
+impl Language for Mojo {
+    use_marzano_delegate!();
+
+    fn language_name(&self) -> &'static str {
+        "Mojo"
+    }
+
+    fn snippet_context_strings(&self) -> &[(&'static str, &'static str)] {
+        &[
+            ("", ""),
+            ("{ ", " }"),
+            ("", "\nfn GRIT_FUNCTION():\n    pass"),
+            ("", "\ndef GRIT_FUNCTION():\n    pass"),
+            ("GRIT_FN(", ")"),
+        ]
+    }
+
+    fn comment_prefix(&self) -> &'static str {
+        "#"
+    }
+
+    fn check_replacements(&self, n: NodeWithSource<'_>, _replacements: &mut Vec<Replacement>) {
+        // Mojo snippets commonly omit a trailing body in patterns; drop
+        // stray ERROR fragments the way Python handles `->`/`,` above.
+        if n.node.is_error() {
+            if n.text().is_ok_and(|t| t == "->") || n.text().is_ok_and(|t| t == ",") {
+                _replacements.push(Replacement::new(n.range(), ""));
+            }
+        }
+    }
+
+    fn should_pad_snippet(&self) -> bool {
+        true
+    }
+
+    fn make_single_line_comment(&self, text: &str) -> String {
+        format!("# {}\n", text)
+    }
+}
+
+impl<'a> MarzanoLanguage<'a> for Mojo {
+    fn get_ts_language(&self) -> &TSLanguage {
+        self.language
+    }
+
+    fn is_comment_sort(&self, id: SortId) -> bool {
+        id == self.comment_sort
+    }
+
+    fn metavariable_sort(&self) -> SortId {
+        self.metavariable_sort
+    }
+
+    fn should_skip_padding(&self, node: &NodeWithSource<'_>) -> bool {
+        self.skip_padding_sorts.contains(&node.node.kind_id())
+    }
+
+    fn get_skip_padding_ranges_for_snippet(&self, snippet: &str) -> Vec<CodeRange> {
+        let mut parser = self.get_parser();
+        let snippet = parser.parse_snippet("", snippet, "");
+        let root = snippet.tree.root_node();
+        MarzanoLanguage::get_skip_padding_ranges(self, &root)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::language::nodes_from_indices;
+
+    use super::*;
+
+    #[test]
+    fn fn_snippet() {
+        let snippet = "fn area(self) -> Int: return self.width * self.height";
+        let lang = Mojo::new(None);
+        let snippets = lang.parse_snippet_contexts(snippet);
+        let nodes = nodes_from_indices(&snippets);
+        assert!(!nodes.is_empty());
+    }
+
+    #[test]
+    fn struct_snippet() {
+        let snippet = "struct Widget:\n    var width: Int\n    var height: Int";
+        let lang = Mojo::new(None);
+        let snippets = lang.parse_snippet_contexts(snippet);
+        let nodes = nodes_from_indices(&snippets);
+        assert!(!nodes.is_empty());
+    }
+
+    #[test]
+    fn call_snippet() {
+        let snippet = "print(w.area())";
+        let lang = Mojo::new(None);
+        let snippets = lang.parse_snippet_contexts(snippet);
+        let nodes = nodes_from_indices(&snippets);
+        assert!(!nodes.is_empty());
+    }
+}
