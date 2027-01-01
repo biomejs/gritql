@@ -27,6 +27,7 @@ tree-sitter-java = { path = "../../resources/language-metavariables/tree-sitter-
 tree-sitter-kotlin = { path = "../../resources/language-metavariables/tree-sitter-kotlin", optional = true }
 tree-sitter-c-sharp = { path = "../../resources/language-metavariables/tree-sitter-c-sharp", optional = true }
 tree-sitter-python = { path = "../../resources/language-metavariables/tree-sitter-python", optional = true }
+tree-sitter-mojo = { path = "../../resources/language-metavariables/tree-sitter-mojo", optional = true }
 tree-sitter-md = { path = "../../resources/language-metavariables/tree-sitter-markdown", optional = true }
 tree-sitter-go = { path = "../../resources/language-metavariables/tree-sitter-go", optional = true }
 tree-sitter-rust = { path = "../../resources/language-metavariables/tree-sitter-rust", optional = true }
@@ -69,6 +70,7 @@ builtin-parser = [
     "tree-sitter-kotlin",
     "tree-sitter-c-sharp",
     "tree-sitter-python",
+    "tree-sitter-mojo",
     "tree-sitter-md",
     "tree-sitter-go",
     "tree-sitter-rust",

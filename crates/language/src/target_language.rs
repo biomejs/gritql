@@ -15,6 +15,7 @@ use crate::{
     },
     markdown_block::MarkdownBlock,
     markdown_inline::MarkdownInline,
+    mojo::Mojo,
     php::Php,
     php_only::PhpOnly,
     python::Python,
@@ -63,6 +64,7 @@ pub enum PatternLanguage {
     Kotlin,
     CSharp,
     Python,
+    Mojo,
     MarkdownBlock,
     MarkdownInline,
     Go,
@@ -93,6 +95,7 @@ impl fmt::Display for PatternLanguage {
             PatternLanguage::Kotlin => write!(f, "kotlin"),
             PatternLanguage::CSharp => write!(f, "csharp"),
             PatternLanguage::Python => write!(f, "python"),
+            PatternLanguage::Mojo => write!(f, "mojo"),
             PatternLanguage::MarkdownBlock => write!(f, "markdown"),
             PatternLanguage::MarkdownInline => write!(f, "markdown"),
             PatternLanguage::Go => write!(f, "go"),
@@ -131,6 +134,7 @@ impl ValueEnum for PatternLanguage {
             Self::Kotlin,
             Self::CSharp,
             Self::Python,
+            Self::Mojo,
             Self::MarkdownBlock,
             Self::Go,
             Self::Rust,
@@ -238,6 +242,7 @@ impl PatternLanguage {
             },
             "ipynb" => Some(Self::Python),
             "python" => Some(Self::Python),
+            "mojo" => Some(Self::Mojo),
             "go" => Some(Self::Go),
             "rust" => Some(Self::Rust),
             "ruby" => Some(Self::Ruby),
@@ -299,6 +304,7 @@ impl PatternLanguage {
             PatternLanguage::Kotlin => &["kt", "kts"],
             PatternLanguage::CSharp => &["cs"],
             PatternLanguage::Python => &["py", "pyi", "ipynb"],
+            PatternLanguage::Mojo => &["mojo"],
             PatternLanguage::MarkdownBlock => &["md", "mdx", "mdoc"],
             PatternLanguage::MarkdownInline => &["md", "mdx", "mdoc"],
             PatternLanguage::Go => &["go"],
@@ -329,6 +335,7 @@ impl PatternLanguage {
             PatternLanguage::Kotlin => Some("kt"),
             PatternLanguage::CSharp => Some("cs"),
             PatternLanguage::Python => Some("py"),
+            PatternLanguage::Mojo => Some("mojo"),
             PatternLanguage::MarkdownBlock => Some("md"),
             PatternLanguage::MarkdownInline => Some("md"),
             PatternLanguage::Go => Some("go"),
@@ -359,6 +366,7 @@ impl PatternLanguage {
             "cs" => Some(Self::CSharp),
             "ipynb" => Some(Self::Python),
             "py" | "pyi" => Some(Self::Python),
+            "mojo" => Some(Self::Mojo),
             "md" | "mdx" | "mdoc" => Some(Self::MarkdownBlock),
             "go" => Some(Self::Go),
             "rs" => Some(Self::Rust),
@@ -402,6 +410,7 @@ impl PatternLanguage {
             PatternLanguage::Java => Ok(TargetLanguage::Java(Java::new(Some(lang)))),
             PatternLanguage::CSharp => Ok(TargetLanguage::CSharp(CSharp::new(Some(lang)))),
             PatternLanguage::Python => Ok(TargetLanguage::Python(Python::new(Some(lang)))),
+            PatternLanguage::Mojo => Ok(TargetLanguage::Mojo(Mojo::new(Some(lang)))),
             PatternLanguage::MarkdownBlock => Ok(TargetLanguage::MarkdownBlock(
                 MarkdownBlock::new(Some(lang)),
             )),
@@ -762,6 +771,7 @@ generate_target_language! {
     Kotlin,
     CSharp,
     Python,
+    Mojo,
     MarkdownBlock,
     MarkdownInline,
     Go,
@@ -791,6 +801,7 @@ impl fmt::Display for TargetLanguage {
             TargetLanguage::Kotlin(_) => write!(f, "kotlin"),
             TargetLanguage::CSharp(_) => write!(f, "csharp"),
             TargetLanguage::Python(_) => write!(f, "python"),
+            TargetLanguage::Mojo(_) => write!(f, "mojo"),
             TargetLanguage::MarkdownBlock(_) => write!(f, "markdown"),
             TargetLanguage::MarkdownInline(_) => write!(f, "markdown"),
             TargetLanguage::Go(_) => write!(f, "go"),
@@ -849,6 +860,7 @@ impl TargetLanguage {
             | TargetLanguage::PhpOnly(_)
             | TargetLanguage::TypeScript(_) => Regex::new(r"//\s*(.*)").unwrap(),
             TargetLanguage::Python(_)
+            | TargetLanguage::Mojo(_)
             | TargetLanguage::Ruby(_)
             | TargetLanguage::Elixir(_)
             | TargetLanguage::Toml(_)
